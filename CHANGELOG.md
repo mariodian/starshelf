@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.1.5] - 2026-12-01
+
+### Fixed
+
+- Fixed Anthropic response parsing so text blocks are extracted properly when preceded by `thinking` blocks in both single and batch categorization.
+
+### Changed
+
+- Streamlined `AnthropicClient` message requests into a shared helper.
+- Updated the `--starshelf-muted` overlay color variable for consistent readability across light and dark themes.
+
 ## [v0.1.4] - 2026-09-29
 
 ### Changed

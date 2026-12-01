@@ -2,7 +2,7 @@
   "name": "starshelf",
   "description": "Auto-categorize GitHub starred repos with AI",
   "private": true,
-  "version": "0.1.4",
+  "version": "0.1.5",
   "type": "module",
   "scripts": {
     "dev": "wxt",
