@@ -2,7 +2,7 @@
   --starshelf-brand: #b198d1;
   --starshelf-link: var(--starshelf-brand);
   --starshelf-error: #cf222e;
-  --starshelf-muted: #6e7781;
+  --starshelf-muted: #c9d1d9;
   --starshelf-spinner: var(--starshelf-brand);
 }
 
@@ -10,7 +10,6 @@
   :root {
     --starshelf-link: #ffffff;
     --starshelf-error: #da3633;
-    --starshelf-muted: #484f58;
     --starshelf-spinner: #ffffff;
   }
 }
