@@ -52,8 +52,10 @@ describe("OpenAIClient.categorize", () => {
     await makeClient().categorize(categorizeRequest("owner", "repo"));
 
     const [, opts] = vi.mocked(fetch).mock.calls[0];
+    const headers = (opts as RequestInit).headers as Record<string, string>;
     const body = JSON.parse((opts as RequestInit).body as string);
 
+    expect(headers["x-opencode-session"]).toBeUndefined();
     expect(body.model).toBe("gpt-5-mini");
     expect(body.max_completion_tokens).toBe(4096);
     expect(body.messages).toHaveLength(2);

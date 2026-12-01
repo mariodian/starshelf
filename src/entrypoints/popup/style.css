@@ -366,6 +366,16 @@ input[type="checkbox"]:disabled + label {
 .sync-controls .hint {
   flex: 1;
   margin: 0;
+  word-break: break-word;
+}
+
+.batch-error {
+  color: var(--flash-error);
+  font-size: 11px;
+  line-height: 1.4;
+  margin: 0;
+  width: 100%;
+  word-break: break-word;
 }
 
 .search-result {

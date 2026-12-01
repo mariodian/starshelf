@@ -122,6 +122,64 @@ describe("OpenCodeClient.categorize", () => {
     );
   });
 
+  it("sends a stable x-opencode-session header across requests on the same client", async () => {
+    vi.mocked(fetch).mockImplementation(async () =>
+      mockJsonResponse({
+        choices: [{ message: { content: "Tool" } }],
+      }),
+    );
+
+    const client = makeClient("zen-go");
+    await client.categorize(categorizeRequest("u", "r1"));
+    await client.categorize(categorizeRequest("u", "r2"));
+
+    const headers1 = (vi.mocked(fetch).mock.calls[0][1] as RequestInit)
+      .headers as Record<string, string>;
+    const headers2 = (vi.mocked(fetch).mock.calls[1][1] as RequestInit)
+      .headers as Record<string, string>;
+
+    expect(headers1["x-opencode-session"]).toBeTruthy();
+    expect(headers1["x-opencode-session"]).toBe(headers2["x-opencode-session"]);
+  });
+
+  it("uses a distinct x-opencode-session header per client instance", async () => {
+    vi.mocked(fetch).mockImplementation(async () =>
+      mockJsonResponse({
+        choices: [{ message: { content: "Tool" } }],
+      }),
+    );
+
+    await makeClient("zen-go").categorize(categorizeRequest("u", "r1"));
+    await makeClient("zen-go").categorize(categorizeRequest("u", "r2"));
+
+    const headers1 = (vi.mocked(fetch).mock.calls[0][1] as RequestInit)
+      .headers as Record<string, string>;
+    const headers2 = (vi.mocked(fetch).mock.calls[1][1] as RequestInit)
+      .headers as Record<string, string>;
+
+    expect(headers1["x-opencode-session"]).not.toBe(
+      headers2["x-opencode-session"],
+    );
+  });
+
+  it("sends x-opencode-session on categorizeBatch requests", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      mockJsonResponse({
+        choices: [{ message: { content: '{"u/r": "Compiler Tool"}' } }],
+      }),
+    );
+
+    await makeClient("zen-go").categorizeBatch({
+      repos: [{ nameWithOwner: "u/r", owner: "u", repo: "r", metadata }],
+      existingLists: [],
+      style: DEFAULT_CATEGORY_STYLE,
+    });
+
+    const headers = (vi.mocked(fetch).mock.calls[0][1] as RequestInit)
+      .headers as Record<string, string>;
+    expect(headers["x-opencode-session"]).toBeTruthy();
+  });
+
   it("throws on non-ok response", async () => {
     vi.mocked(fetch).mockResolvedValue(mockHttpError(402, "Payment required"));
 
@@ -178,6 +236,9 @@ describe("OpenCodeClient.listModels", () => {
       "https://opencode.ai/zen/go/v1/models",
       expect.anything(),
     );
+    const headers = (vi.mocked(fetch).mock.calls[0][1] as RequestInit)
+      .headers as Record<string, string>;
+    expect(headers["x-opencode-session"]).toBeTruthy();
   });
 
   it("returns empty array on non-ok response", async () => {

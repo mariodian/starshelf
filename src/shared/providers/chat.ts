@@ -23,6 +23,7 @@ export interface ChatCompletionsOptions {
   maxTokensField: "max_tokens" | "max_completion_tokens";
   temperature?: number;
   acceptModel?: (id: string) => boolean;
+  headers?: Record<string, string>;
 }
 
 export class ChatCompletionsClient implements AiProviderClient {
@@ -50,6 +51,7 @@ export class ChatCompletionsClient implements AiProviderClient {
       ),
       maxTokensField: this.options.maxTokensField,
       temperature: this.options.temperature,
+      headers: this.options.headers,
       providerName: this.name,
     });
     return cleanCategory(text);
@@ -71,6 +73,7 @@ export class ChatCompletionsClient implements AiProviderClient {
       ),
       maxTokensField: this.options.maxTokensField,
       temperature: this.options.temperature,
+      headers: this.options.headers,
       signal: request.signal,
       providerName: this.name,
     });
@@ -79,7 +82,10 @@ export class ChatCompletionsClient implements AiProviderClient {
 
   async listModels(): Promise<string[]> {
     const response = await fetch(`${this.baseUrl}/models`, {
-      headers: { Authorization: `Bearer ${this.options.apiKey}` },
+      headers: {
+        ...this.options.headers,
+        Authorization: `Bearer ${this.options.apiKey}`,
+      },
     });
     if (!response.ok) return [];
 
@@ -101,6 +107,7 @@ export async function chatCompletion(options: {
   /** OpenAI uses max_completion_tokens. OpenCode uses max_tokens. */
   maxTokensField: "max_tokens" | "max_completion_tokens";
   temperature?: number;
+  headers?: Record<string, string>;
   signal?: AbortSignal;
   providerName: string;
 }): Promise<string> {
@@ -119,6 +126,7 @@ export async function chatCompletion(options: {
   const response = await fetch(options.url, {
     method: "POST",
     headers: {
+      ...options.headers,
       "Content-Type": "application/json",
       Authorization: `Bearer ${options.apiKey}`,
     },

@@ -47,6 +47,7 @@ export function openCodeClient(
     baseUrl: openCodeBaseUrl(endpoint),
     maxTokensField: "max_tokens",
     temperature: 0,
+    headers: { "x-opencode-session": crypto.randomUUID() },
   });
 }
 

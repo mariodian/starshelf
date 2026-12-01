@@ -445,18 +445,29 @@ const batchJob = createJob({
         },
       });
 
+      const error = result.errors[0]?.error;
+      if (result.errors.length > 0) {
+        logger.error(
+          "[batch] bg | completed with errors:",
+          result.errors.length,
+          error,
+        );
+      }
+
       await publishBatch(
         result.cancelled
           ? {
               state: "cancelled",
               categorized: result.categorized,
               skipped: result.failed,
+              error,
               completedAt: new Date().toISOString(),
             }
           : {
               state: "done",
               categorized: result.categorized,
               skipped: result.failed,
+              error,
               completedAt: new Date().toISOString(),
             },
       );

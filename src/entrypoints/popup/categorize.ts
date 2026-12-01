@@ -5,6 +5,7 @@ let root: HTMLElement | null = null;
 let startBtn: HTMLButtonElement | null = null;
 let cancelBtn: HTMLButtonElement | null = null;
 let statusText: HTMLParagraphElement | null = null;
+let errorText: HTMLParagraphElement | null = null;
 
 export function renderCategorizeTab(): HTMLElement {
   root = h("div", { id: "categorizeTab" });
@@ -20,6 +21,7 @@ export function renderCategorizeTab(): HTMLElement {
           Cancel
         </button>
         <p id="batchStatus" class="hint">Ready</p>
+        <p id="batchError" class="batch-error" style="display: none"></p>
       </div>
   `;
   return root;
@@ -30,6 +32,7 @@ export function initCategorizeTab(): void {
   startBtn = container.querySelector("#startBatch") as HTMLButtonElement;
   cancelBtn = container.querySelector("#cancelBatch") as HTMLButtonElement;
   statusText = container.querySelector("#batchStatus") as HTMLParagraphElement;
+  errorText = container.querySelector("#batchError") as HTMLParagraphElement;
 
   loadStatus();
 
@@ -55,37 +58,64 @@ function loadStatus() {
     .then((status) => renderStatus(status ?? { state: "idle" }));
 }
 
-function renderStatus(status: BatchStatus) {
-  if (!startBtn || !cancelBtn || !statusText) return;
-
-  setJobButtons(startBtn, cancelBtn, status.state === "running");
-
+export function formatBatchStatus(status: BatchStatus): {
+  text: string;
+  error?: string;
+} {
   switch (status.state) {
     case "idle":
-      statusText.textContent = "Ready";
-      break;
+      return { text: "Ready" };
 
     case "running":
       if (status.message) {
-        statusText.textContent = status.message;
-      } else if (status.current > 0) {
-        statusText.textContent = `Processing ${status.current}: ${status.currentRepo}`;
-      } else {
-        statusText.textContent = "Starting...";
+        return { text: status.message };
       }
-      break;
+      if (status.current > 0) {
+        return { text: `Processing ${status.current}: ${status.currentRepo}` };
+      }
+      return { text: "Starting..." };
 
     case "done":
-      statusText.textContent = `Done! ${status.categorized} categorized, ${status.skipped} skipped`;
-      break;
+      if (status.categorized === 0 && status.skipped > 0) {
+        return {
+          text: `Failed. 0 categorized, ${status.skipped} failed`,
+          error: status.error,
+        };
+      }
+      if (status.skipped > 0) {
+        return {
+          text: `Done! ${status.categorized} categorized, ${status.skipped} failed`,
+          error: status.error,
+        };
+      }
+      return {
+        text: `Done! ${status.categorized} categorized, 0 skipped`,
+      };
 
     case "error":
-      statusText.textContent = `Error: ${status.message}`;
-      break;
+      return { text: `Error: ${status.message}` };
 
     case "cancelled":
-      statusText.textContent = `Stopped. ${status.categorized} categorized, ${status.skipped} skipped.`;
-      break;
+      return {
+        text: `Stopped. ${status.categorized} categorized, ${status.skipped} ${status.skipped > 0 ? "failed" : "skipped"}.`,
+        error: status.error,
+      };
+  }
+}
+
+function renderStatus(status: BatchStatus) {
+  if (!startBtn || !cancelBtn || !statusText || !errorText) return;
+
+  setJobButtons(startBtn, cancelBtn, status.state === "running");
+
+  const formatted = formatBatchStatus(status);
+  statusText.textContent = formatted.text;
+  if (formatted.error) {
+    errorText.textContent = formatted.error;
+    errorText.style.display = "block";
+  } else {
+    errorText.textContent = "";
+    errorText.style.display = "none";
   }
 }
 

@@ -55,6 +55,7 @@ export type BatchStatus =
       state: "done";
       categorized: number;
       skipped: number;
+      error?: string;
       completedAt: string;
     }
   | { state: "error"; message: string }
@@ -62,6 +63,7 @@ export type BatchStatus =
       state: "cancelled";
       categorized: number;
       skipped: number;
+      error?: string;
       completedAt: string;
     };
 
