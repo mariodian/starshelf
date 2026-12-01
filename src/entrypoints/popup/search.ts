@@ -219,7 +219,7 @@ function showResults() {
 
 function performSearch(query: string) {
   if (!query) {
-    searchResults!.innerHTML = "";
+    searchResults!.replaceChildren();
     if (allRepos.length === 0) {
       showDefaultEmpty();
     } else {
@@ -229,7 +229,7 @@ function performSearch(query: string) {
   }
 
   if (!fuse) {
-    searchResults!.innerHTML = "";
+    searchResults!.replaceChildren();
     showSearchEmpty();
     return;
   }
@@ -252,50 +252,52 @@ function performSearch(query: string) {
     stripEmoji(a[0]).localeCompare(stripEmoji(b[0])),
   );
 
-  let html = "";
+  const fragment = document.createDocumentFragment();
   for (const [category, items] of sortedGroups) {
     items.sort((a, b) => a.item.fullName.localeCompare(b.item.fullName));
-    const header = category
-      ? `<div class="result-group-header">${escapeHtml(category)}</div>`
-      : "";
-    html += `<div class="result-group">${header}`;
-    for (const { item } of items) {
-      const lang = item.language
-        ? `<span class="result-lang">${escapeHtml(item.language)}</span>`
-        : "";
-      const desc = item.description
-        ? `<span class="result-desc">${escapeHtml(item.description)}</span>`
-        : "";
-      const topics =
-        item.topics.length > 0
-          ? `<span class="result-topics">${item.topics.map(escapeHtml).join(", ")}</span>`
-          : "";
-
-      const meta = lang ? `<div class="result-meta">${lang}</div>` : "";
-
-      html += `<div class="search-result">
-        <div class="result-header">
-          <a href="https://github.com/${escapeHtml(item.fullName)}" class="result-name">${escapeHtml(item.fullName)}</a>
-          ${meta}
-        </div>
-        ${desc}${topics}
-      </div>`;
-    }
-    html += `</div>`;
+    const groupEl = h(
+      "div",
+      { class: "result-group" },
+      category ? h("div", { class: "result-group-header" }, category) : null,
+      ...items.map(({ item }) =>
+        h(
+          "div",
+          { class: "search-result" },
+          h(
+            "div",
+            { class: "result-header" },
+            h(
+              "a",
+              {
+                href: `https://github.com/${item.fullName}`,
+                class: "result-name",
+              },
+              item.fullName,
+            ),
+            item.language
+              ? h(
+                  "div",
+                  { class: "result-meta" },
+                  h("span", { class: "result-lang" }, item.language),
+                )
+              : null,
+          ),
+          item.description
+            ? h("span", { class: "result-desc" }, item.description)
+            : null,
+          item.topics.length > 0
+            ? h("span", { class: "result-topics" }, item.topics.join(", "))
+            : null,
+        ),
+      ),
+    );
+    fragment.append(groupEl);
   }
-  searchResults!.innerHTML = html;
+  searchResults!.replaceChildren(fragment);
 }
 
 export function onSyncProgress(status: SyncStatus): void {
   renderSyncStatus(status);
-}
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 function stripEmoji(str: string): string {
