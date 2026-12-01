@@ -14,6 +14,11 @@ const CATEGORIZE_SYSTEM =
 const BATCH_SYSTEM =
   "You are a GitHub repo classifier. Categorize each repo using at most 3 nouns. Return a JSON object mapping repo full names to category labels. Output ONLY the JSON.";
 
+export interface ModelListEntry {
+  id: string;
+  type?: string;
+}
+
 export interface ChatCompletionsOptions {
   name: string;
   apiKey: string;
@@ -22,7 +27,7 @@ export interface ChatCompletionsOptions {
   baseUrl: string;
   maxTokensField: "max_tokens" | "max_completion_tokens";
   temperature?: number;
-  acceptModel?: (id: string) => boolean;
+  acceptModel?: (model: ModelListEntry) => boolean;
   headers?: Record<string, string>;
 }
 
@@ -92,9 +97,10 @@ export class ChatCompletionsClient implements AiProviderClient {
     const data = await response.json();
     if (!Array.isArray(data.data)) return [];
 
-    const ids = data.data.map((model: { id: string }) => model.id);
+    const entries = data.data as ModelListEntry[];
     const accept = this.options.acceptModel;
-    return (accept ? ids.filter(accept) : ids).sort();
+    const filtered = accept ? entries.filter(accept) : entries;
+    return filtered.map((model) => model.id).sort();
   }
 }
 

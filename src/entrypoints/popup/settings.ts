@@ -271,6 +271,10 @@ function wire() {
       }
       if (saved && models.includes(saved)) {
         el.modelSelect.value = saved;
+      } else if (models.length > 0) {
+        el.modelSelect.value = models[0];
+        setProviderConfig({ model: models[0] });
+        await storage.set("providers", settings.providers);
       }
       settings.providerModels = { ...settings.providerModels, [p]: models };
       await storage.set("providerModels", settings.providerModels);

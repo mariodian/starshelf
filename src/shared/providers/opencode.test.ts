@@ -31,12 +31,16 @@ function categorizeRequest(owner: string, repo: string) {
 setupFetchMock();
 
 describe("OpenCodeClient.baseUrl", () => {
-  it("returns the Zen URL by default", () => {
-    expect(makeClient("zen").baseUrl).toBe("https://opencode.ai/zen/v1");
+  it("returns the Zen inference OpenAI URL by default", () => {
+    expect(makeClient("zen").baseUrl).toBe(
+      "https://opencode.ai/inference/openai/v1",
+    );
   });
 
-  it("returns the Zen Go URL for zen-go endpoint", () => {
-    expect(makeClient("zen-go").baseUrl).toBe("https://opencode.ai/zen/go/v1");
+  it("returns the Go inference OpenAI URL for zen-go endpoint", () => {
+    expect(makeClient("zen-go").baseUrl).toBe(
+      "https://opencode.ai/inference/go/openai/v1",
+    );
   });
 });
 
@@ -117,7 +121,7 @@ describe("OpenCodeClient.categorize", () => {
     await makeClient("zen-go").categorize(categorizeRequest("u", "r"));
 
     expect(fetch).toHaveBeenCalledWith(
-      "https://opencode.ai/zen/go/v1/chat/completions",
+      "https://opencode.ai/inference/go/openai/v1/chat/completions",
       expect.anything(),
     );
   });
@@ -227,13 +231,46 @@ describe("OpenCodeClient.listModels", () => {
     ]);
   });
 
+  it("keeps all chat models across native protocols and filters out non-chat models", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      mockJsonResponse({
+        data: [
+          { id: "muse-spark-1.3-contributor", type: "chat" },
+          { id: "grok-4.7", type: "chat" },
+          { id: "gpt-6-luna", type: "chat" },
+          { id: "minimax-m3", type: "chat" },
+          { id: "qwen3.8-max", type: "chat" },
+          { id: "gemini-4-argon", type: "chat" },
+          { id: "deepseek-v4.1-flash", type: "chat" },
+          { id: "text-embedding-3-small", type: "embedding" },
+          { id: "jev-1.14", type: "decision" },
+          { id: "grok-imagine-image-2.0", type: "image" },
+          { id: "grok-imagine-video-1.5", type: "video" },
+          { id: "gpt-live-1", type: "realtime" },
+          { id: "gpt-transcribe", type: "transcription" },
+        ],
+      }),
+    );
+
+    const models = await makeClient("zen-go").listModels();
+    expect(models).toEqual([
+      "deepseek-v4.1-flash",
+      "gemini-4-argon",
+      "gpt-6-luna",
+      "grok-4.7",
+      "minimax-m3",
+      "muse-spark-1.3-contributor",
+      "qwen3.8-max",
+    ]);
+  });
+
   it("uses zen-go base URL for listModels", async () => {
     vi.mocked(fetch).mockResolvedValue(mockJsonResponse({ data: [] }));
 
     await makeClient("zen-go").listModels();
 
     expect(fetch).toHaveBeenCalledWith(
-      "https://opencode.ai/zen/go/v1/models",
+      "https://opencode.ai/inference/go/openai/v1/models",
       expect.anything(),
     );
     const headers = (vi.mocked(fetch).mock.calls[0][1] as RequestInit)

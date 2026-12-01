@@ -1,7 +1,7 @@
 import type { AiProviderClient } from "./base";
 import type { ExtensionSettings } from "../storage";
 import { AnthropicClient } from "./anthropic";
-import { ChatCompletionsClient } from "./chat";
+import { ChatCompletionsClient, type ModelListEntry } from "./chat";
 
 const DEFAULT_MODELS: Record<ExtensionSettings["activeProvider"], string> = {
   anthropic: "claude-haiku-4-5-20251001",
@@ -13,12 +13,20 @@ const OPENAI_URL = "https://api.openai.com/v1";
 
 export function openCodeBaseUrl(endpoint: "zen" | "zen-go"): string {
   return endpoint === "zen-go"
-    ? "https://opencode.ai/zen/go/v1"
-    : "https://opencode.ai/zen/v1";
+    ? "https://opencode.ai/inference/go/openai/v1"
+    : "https://opencode.ai/inference/openai/v1";
 }
 
-function isOpenAIChatModel(id: string): boolean {
-  return id.startsWith("gpt") || id.startsWith("o1") || id.startsWith("o3");
+function isOpenAIChatModel(model: ModelListEntry): boolean {
+  return (
+    model.id.startsWith("gpt") ||
+    model.id.startsWith("o1") ||
+    model.id.startsWith("o3")
+  );
+}
+
+function isOpenCodeChatModel(model: ModelListEntry): boolean {
+  return model.type === undefined || model.type === "chat";
 }
 
 export function openAIClient(
@@ -47,6 +55,7 @@ export function openCodeClient(
     baseUrl: openCodeBaseUrl(endpoint),
     maxTokensField: "max_tokens",
     temperature: 0,
+    acceptModel: isOpenCodeChatModel,
     headers: { "x-opencode-session": crypto.randomUUID() },
   });
 }
