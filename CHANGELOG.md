@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.1.6] - 2026-12-01
+
+### Added
+
+- Surfaced **batch categorization errors** directly in the popup status area when a run finishes or is cancelled with failures.
+
+### Fixed
+
+- Fixed **OpenCode Go** requests by sending a stable `x-opencode-session` header per client instance across single, batch, and model-listing calls.
+- Switched **OpenCode** endpoints to OpenAI-compatible inference URLs and filtered out non-chat models so all selectable Go models work reliably.
+
+### Changed
+
+- Optimized search result rendering and SVG icon creation in the popup.
+- Moved the `changelog-generator` skill to `.agents/skills/`.
+
 ## [v0.1.5] - 2026-12-01
 
 ### Fixed

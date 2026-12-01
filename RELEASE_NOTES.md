@@ -5,6 +5,7 @@ For full technical details, see [CHANGELOG.md](./CHANGELOG.md).
 
 | Version                             | Date       | Summary                                          |
 | ----------------------------------- | ---------- | ------------------------------------------------ |
+| [v0.1.6](./release-notes/v0.1.6.md) | 2026-12-01 | OpenCode Go fixes and batch error reporting      |
 | [v0.1.5](./release-notes/v0.1.5.md) | 2026-12-01 | Anthropic thinking-block support and overlay color fix |
 | [v0.1.4](./release-notes/v0.1.4.md) | 2026-09-29 | More reliable sync, regenerate, and popup links  |
 | [v0.1.3](./release-notes/v0.1.3.md) | 2026-08-04 | Improved star click handling and popup UI polish |
