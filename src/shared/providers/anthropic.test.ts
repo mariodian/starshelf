@@ -72,6 +72,32 @@ describe("AnthropicClient.categorize", () => {
     ).rejects.toThrow("Anthropic returned empty response");
   });
 
+  it("extracts text when preceded by thinking blocks", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      mockJsonResponse({
+        content: [
+          { type: "thinking", thinking: "reasoning...", signature: "sig" },
+          { type: "text", text: "🌐 Web: Framework" },
+        ],
+      }),
+    );
+
+    const result = await makeClient().categorize(categorizeRequest("u", "r"));
+    expect(result).toBe("🌐 Web: Framework");
+  });
+
+  it("throws when response only contains thinking blocks", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      mockJsonResponse({
+        content: [{ type: "thinking", thinking: "reasoning..." }],
+      }),
+    );
+
+    await expect(
+      makeClient().categorize(categorizeRequest("u", "r")),
+    ).rejects.toThrow("Anthropic returned empty response");
+  });
+
   it("throws when content text is missing", async () => {
     vi.mocked(fetch).mockResolvedValue(
       mockJsonResponse({ content: [{ notText: true }] }),
@@ -80,6 +106,26 @@ describe("AnthropicClient.categorize", () => {
     await expect(
       makeClient().categorize(categorizeRequest("u", "r")),
     ).rejects.toThrow("Anthropic returned empty response");
+  });
+});
+
+describe("AnthropicClient.categorizeBatch", () => {
+  it("parses JSON from text block preceded by thinking blocks", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      mockJsonResponse({
+        content: [
+          { type: "thinking", thinking: "", signature: "sig" },
+          { type: "text", text: '{"u/r": "CLI Tool"}' },
+        ],
+      }),
+    );
+
+    const result = await makeClient().categorizeBatch({
+      repos: [{ nameWithOwner: "u/r", owner: "u", repo: "r", metadata }],
+      existingLists: [],
+      style: DEFAULT_CATEGORY_STYLE,
+    });
+    expect(result).toEqual(new Map([["u/r", "CLI Tool"]]));
   });
 });
 

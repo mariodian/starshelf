@@ -36,43 +36,15 @@ export class AnthropicClient implements AiProviderClient {
   }
 
   async categorize(request: CategorizeRequest): Promise<string> {
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": this.apiKey,
-        "anthropic-version": "2023-06-01",
-        "anthropic-dangerous-direct-browser-access": "true",
-      },
-      body: JSON.stringify({
-        model: this.model,
-        max_tokens: 4096,
-        messages: [
-          {
-            role: "user",
-            content: buildPrompt(
-              request.metadata,
-              request.owner,
-              request.repo,
-              request.existingLists,
-              request.style,
-              request.previousCategories ?? [],
-            ),
-          },
-        ],
-      }),
-    });
-
-    if (!response.ok) {
-      const body = await response.text();
-      throw new Error(`Anthropic API error ${response.status}: ${body}`);
-    }
-
-    const data = await response.json();
-    if (!data.content?.[0]?.text) {
-      throw new Error("Anthropic returned empty response");
-    }
-    return cleanCategory(data.content[0].text);
+    const prompt = buildPrompt(
+      request.metadata,
+      request.owner,
+      request.repo,
+      request.existingLists,
+      request.style,
+      request.previousCategories ?? [],
+    );
+    return cleanCategory(await this.createMessage(prompt));
   }
 
   async categorizeBatch(
@@ -84,7 +56,13 @@ export class AnthropicClient implements AiProviderClient {
       request.style,
       request.previousCategories ?? [],
     );
+    return parseBatchResponse(await this.createMessage(prompt, request.signal));
+  }
 
+  private async createMessage(
+    prompt: string,
+    signal?: AbortSignal,
+  ): Promise<string> {
     const response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
@@ -98,7 +76,7 @@ export class AnthropicClient implements AiProviderClient {
         max_tokens: 4096,
         messages: [{ role: "user", content: prompt }],
       }),
-      signal: request.signal,
+      signal,
     });
 
     if (!response.ok) {
@@ -107,9 +85,31 @@ export class AnthropicClient implements AiProviderClient {
     }
 
     const data = await response.json();
-    if (!data.content?.[0]?.text) {
+    const text = extractText(data.content);
+    if (!text) {
       throw new Error("Anthropic returned empty response");
     }
-    return parseBatchResponse(data.content[0].text);
+    return text;
   }
+}
+
+interface ContentBlock {
+  type?: unknown;
+  text?: unknown;
+}
+
+function extractText(content: unknown): string | undefined {
+  if (!Array.isArray(content)) return undefined;
+  const parts: string[] = [];
+  for (const block of content as ContentBlock[]) {
+    if (
+      block &&
+      (block.type === undefined || block.type === "text") &&
+      typeof block.text === "string" &&
+      block.text.trim().length > 0
+    ) {
+      parts.push(block.text);
+    }
+  }
+  return parts.length > 0 ? parts.join("\n") : undefined;
 }
